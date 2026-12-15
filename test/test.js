@@ -115,6 +115,39 @@ await test('Dataset setLabel', async () => {
   ds.dispose()
 })
 
+await test('Dataset setGroup trains a lambdarank model', async () => {
+  const rows = 12
+  const flat = new Float32Array(rows * 2)
+  const labels = new Float32Array(rows)
+  for (let i = 0; i < rows; i++) {
+    flat[i * 2] = i % 4
+    flat[i * 2 + 1] = (i * 7) % 5
+    labels[i] = i % 4
+  }
+  const ds = new Dataset(flat, rows, 2, 'objective=lambdarank min_data_in_leaf=1 min_data_in_bin=1 verbosity=-1')
+  ds.setLabel(labels)
+  ds.setGroup([4, 4, 4])
+  const booster = new Booster(ds.handle, 'objective=lambdarank min_data_in_leaf=1 min_data_in_bin=1 verbosity=-1')
+  for (let i = 0; i < 5; i++) booster.update()
+  const preds = booster.predict(flat, rows, 2)
+  assert(preds.length === rows, `expected ${rows} predictions, got ${preds.length}`)
+  booster.dispose()
+  ds.dispose()
+})
+
+await test('Dataset setGroup rejects sizes that do not add up to nrow', async () => {
+  const ds = new Dataset(new Float32Array([1, 2, 3, 4]), 2, 2)
+  let threw = false
+  try {
+    ds.setGroup(new Int32Array([5]))
+  } catch (e) {
+    threw = true
+    assert(e.message.includes('setGroup failed'), `unexpected error: ${e.message}`)
+  }
+  ds.dispose()
+  assert(threw, 'expected setGroup to throw')
+})
+
 await test('Dataset double dispose is safe', async () => {
   const data = new Float32Array([1, 2, 3, 4])
   const ds = new Dataset(data, 2, 2)
