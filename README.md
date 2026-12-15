@@ -183,6 +183,8 @@ import { loadLGB } from '@wlearn/lightgbm'
 await loadLGB({ wasmModule })
 ```
 
+The module loads once per process, so the first call decides which source is used. If a load fails, the next call tries again.
+
 ### `Booster(trainDataHandle, paramsStr)`
 
 - `.update()` -- run one training round, returns `true` if it produced no splits;
