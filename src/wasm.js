@@ -9,7 +9,15 @@ async function loadLGB(options = {}) {
 
   loading = (async () => {
     const createLightGBM = require('../wasm/lightgbm.js')
-    wasmModule = await createLightGBM(options)
+    const { wasmModule: compiled, ...rest } = options
+    if (compiled) {
+      // Instantiate a precompiled WebAssembly.Module instead of the embedded bytes
+      rest.instantiateWasm = (imports, receiveInstance) => {
+        WebAssembly.instantiate(compiled, imports).then((instance) => receiveInstance(instance, compiled))
+        return {}
+      }
+    }
+    wasmModule = await createLightGBM(rest)
     return wasmModule
   })()
 

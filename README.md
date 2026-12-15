@@ -172,6 +172,17 @@ ds.dispose()
 - `.setLabel(labels)` -- set target labels (`Float32Array`)
 - `.dispose()` -- release WASM memory
 
+### `loadLGB(options?)`
+
+Loads the WASM module once and returns it. The WASM is embedded in the JavaScript by default. The standalone file is also published as `@wlearn/lightgbm/lightgbm.wasm`. A host that only accepts a precompiled module, such as Cloudflare Workers, can import that file and pass it in:
+
+```js
+import wasmModule from '@wlearn/lightgbm/lightgbm.wasm'
+import { loadLGB } from '@wlearn/lightgbm'
+
+await loadLGB({ wasmModule })
+```
+
 ### `Booster(trainDataHandle, paramsStr)`
 
 - `.update()` -- run one training round, returns `true` if it produced no splits;
