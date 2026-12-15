@@ -115,6 +115,31 @@ await test('Dataset setLabel', async () => {
   ds.dispose()
 })
 
+await test('Dataset and predict keep float64 precision', async () => {
+  // 1 + 2^-40 is a different double but rounds to 1 in float32
+  const hi = 1 + Math.pow(2, -40)
+  const values = [1, 1, 1, hi, hi, hi]
+  const labels = new Float32Array([0, 0, 0, 1, 1, 1])
+  const params = 'objective=regression min_data_in_leaf=1 min_data_in_bin=1 verbosity=-1'
+
+  async function trainAndPredict(data) {
+    const ds = new Dataset(data, 6, 1, params)
+    ds.setLabel(labels)
+    const booster = new Booster(ds.handle, params)
+    for (let i = 0; i < 10; i++) booster.update()
+    const preds = booster.predict(data, 6, 1)
+    booster.dispose()
+    ds.dispose()
+    return preds
+  }
+
+  const p64 = await trainAndPredict(new Float64Array(values))
+  assert(p64[5] - p64[0] > 0.5, `float64 should separate the two values, got ${p64[0]} and ${p64[5]}`)
+
+  const p32 = await trainAndPredict(new Float32Array(values))
+  assertClose(p32[0], p32[5], 1e-9, 'float32 cannot separate the two values')
+})
+
 await test('Dataset double dispose is safe', async () => {
   const data = new Float32Array([1, 2, 3, 4])
   const ds = new Dataset(data, 2, 2)
