@@ -140,6 +140,17 @@ await test('Dataset and predict keep float64 precision', async () => {
   assertClose(p32[0], p32[5], 1e-9, 'float32 cannot separate the two values')
 })
 
+await test('LGBModel keeps float64 precision for typed matrices', async () => {
+  const hi = 1 + Math.pow(2, -40)
+  const X = { data: new Float64Array([1, 1, 1, hi, hi, hi]), rows: 6, cols: 1 }
+  const y = new Float64Array([0, 0, 0, 1, 1, 1])
+  const model = await LGBModel.create({ task: 'regression', numRound: 10, min_data_in_leaf: 1, min_data_in_bin: 1 })
+  model.fit(X, y)
+  const preds = model.predict(X)
+  assert(preds[5] - preds[0] > 0.5, `expected the two values to be separated, got ${preds[0]} and ${preds[5]}`)
+  model.dispose()
+})
+
 await test('Dataset double dispose is safe', async () => {
   const data = new Float32Array([1, 2, 3, 4])
   const ds = new Dataset(data, 2, 2)
